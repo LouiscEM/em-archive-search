@@ -30,9 +30,9 @@
 // Stamped at commit time so the config check says WHICH revision is live.
 // Without it, 'is the fix deployed yet' is unanswerable and every timing
 // measurement is ambiguous.
-const BUILD = 'two-step-21';
-const MODEL = 'gpt-5';
-const EFFORT = 'minimal';
+const BUILD = 'two-step-22';
+const MODEL = 'gpt-5.4';   // gpt-5 retired by OpenAI, Dec 2026
+const EFFORT = 'none';    // gpt-5.4 family has no 'minimal'; 'none' is the fastest
 const SEARCH_RESULTS = 8;
 const RECENT_MONTHS = 18;       // what counts as "recent" for the second search
 const RECENT_RESULTS = 3;       // up to this many recent excerpts are mixed in
@@ -49,7 +49,7 @@ const CACHE_DAYS = 7;
 const EMBED_MODEL = 'text-embedding-3-small';
 const EMBED_DIMS = 512;
 const REUSE_SHORTLIST = 0.55;
-const JUDGE_MODEL = 'gpt-5-mini';
+const JUDGE_MODEL = 'gpt-5.4-mini';
 // The gate (28 Oct 2026). Louis found "What the fuck" answered with a confident 300 words
 // that thanked him for "the excerpts you shared". The only filter had been a scope rule
 // inside the writer's prompt, and a writer handed excerpts leans towards answering. Every
@@ -134,7 +134,7 @@ const BLOCKS = {
 
 // Returns { v: the category, quick: true when the gate marks a get-rich-quick question }.
 async function gate(env, question) {
-  const d = await openai(env, '/responses', { model: JUDGE_MODEL, reasoning: { effort: 'minimal' },
+  const d = await openai(env, '/responses', { model: JUDGE_MODEL, reasoning: { effort: 'none' },
     instructions: GATE, input: question });
   const s = (d.output || []).flatMap((o) => o.content || []).map((c) => c.text || '').join('').toUpperCase();
   const m = /\b(IN|OFF_TOPIC|UNCLEAR|INJECTION|HARMFUL|CRISIS)\b/.exec(s);
@@ -511,7 +511,7 @@ async function findReuse(env, question, vec) {
   // even with an instruction against it. Different kinds of request never share an answer.
   const kinds = (s) => INTENTS.filter((re) => re.test(s)).map(String).join('|');
   if (kinds(question.toLowerCase()) !== kinds(best.q.toLowerCase())) return null;
-  const d = await openai(env, '/responses', { model: JUDGE_MODEL, reasoning: { effort: 'minimal' },
+  const d = await openai(env, '/responses', { model: JUDGE_MODEL, reasoning: { effort: 'none' },
     instructions: JUDGE, input: `Question A: ${question}\nQuestion B: ${best.q}` });
   const verdict = (d.output || []).flatMap((o) => o.content || []).map((c) => c.text || '').join('').trim();
   if (!/^YES/i.test(verdict)) return null;
@@ -878,7 +878,7 @@ export async function onRequestPost(context) {
   const askedRaw = question;
   if (prev.length) {
     try {
-      const d = await openai(env, '/responses', { model: JUDGE_MODEL, reasoning: { effort: 'minimal' },
+      const d = await openai(env, '/responses', { model: JUDGE_MODEL, reasoning: { effort: 'none' },
         instructions: REWRITE,
         input: `EARLIER:\n${prev.map((x) => '- ' + x).join('\n')}\nFOLLOW-UP: ${question}` });
       const s = (d.output || []).flatMap((o) => o.content || []).map((c) => c.text || '').join('').trim()
